@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wave Speed Simulation V5: v = fλ</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --ink: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent2: #a78bfa;
+      --good: #34d399;
+      --warn: #fbbf24;
+      --bad: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1e3a8a 0, var(--bg) 42rem);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header, main { max-width: 1180px; margin: auto; padding: 24px; }
+    header { padding-top: 38px; }
+    h1 { margin: 0 0 8px; font-size: clamp(2rem, 5vw, 4rem); }
+    h2 { margin-top: 0; }
+    h3 { margin-bottom: 8px; }
+    .subtitle { color: var(--muted); font-size: 1.1rem; max-width: 800px; }
+    .formula {
+      display: inline-block;
+      margin-top: 18px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: clamp(1.5rem, 4vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 18px 60px rgba(0,0,0,0.25);
+    }
+    canvas {
+      width: 100%; height: 300px; display: block; border-radius: 18px;
+      background: #020617; touch-action: none; cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+    label { display: block; margin: 16px 0 6px; color: var(--muted); font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    input[type="number"], select {
+      padding: 10px; border-radius: 10px; border: 1px solid #334155;
+      background: #020617; color: var(--ink); font: inherit;
+    }
+    .readout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+    @media (max-width: 550px) { .readout { grid-template-columns: 1fr; } }
+    .pill { background: #020617; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 12px; text-align: center; }
+    .pill strong { display: block; color: var(--accent); font-size: 1.25rem; }
+    .examples { display: grid; gap: 10px; }
+    button {
+      cursor: pointer; border: 0; border-radius: 14px; padding: 12px 14px;
+      color: #06111f; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--good));
+    }
+    button.secondary { background: #1f2937; color: var(--ink); border: 1px solid rgba(255,255,255,.1); }
+    .example-card {
+      display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
+      padding: 12px; background: #020617; border: 1px solid rgba(255,255,255,.08); border-radius: 16px;
+    }
+    .example-card small, .explain, .legend { color: var(--muted); }
+    .legend { font-size: 0.92rem; margin-top: 8px; }
+    .practice { margin-top: 20px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    .tabs button.active { outline: 3px solid rgba(56,189,248,.32); }
+    .problem-box { background: #020617; border: 1px solid rgba(255,255,255,.08); border-radius: 18px; padding: 16px; }
+    .problem-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; flex-wrap: wrap; }
+    .question { font-size: 1.05rem; margin: 8px 0 14px; }
+    .answer-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .result { min-height: 30px; margin-top: 10px; font-weight: 800; }
+    .hint { display: none; color: var(--muted); margin-top: 10px; }
+    .badge { padding: 5px 9px; border-radius: 999px; background: rgba(167,139,250,.16); border: 1px solid rgba(167,139,250,.35); color: #ddd6fe; font-weight: 800; font-size: .82rem; }
+    .drag-note { margin: 8px 0 0; color: #c4b5fd; }
+    .method-card { margin: 14px 0; padding: 14px; border-radius: 16px; background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.25); }
+    .method-card ol { margin: 8px 0 0 22px; padding: 0; }
+    .solution-vertical { margin-top: 12px; padding: 12px; background: rgba(2,6,23,.75); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; white-space: pre-line; line-height: 1.75; }
+    .extra-problems { margin-top: 24px; }
+    .extra-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .extra-card { padding: 14px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.10); }
+    .extra-card h3 { margin: 0 0 8px; color: var(--accent); }
+    .extra-card .question { font-size: 1rem; }
+    .extra-card details { margin-top: 10px; }
+    .extra-card summary { cursor: pointer; font-weight: 800; color: var(--good); }
+
+    .drag-builder { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 800px) { .drag-builder { grid-template-columns: 1fr; } }
+    .card-bank, .drop-area { min-height: 150px; padding: 12px; border-radius: 16px; background: #020617; border: 1px dashed rgba(255,255,255,.22); }
+    .card-bank h4, .drop-area h4 { margin: 0 0 10px; color: var(--muted); }
+    .step-card { user-select: none; touch-action: none; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #1f2937; border: 1px solid rgba(255,255,255,.14); color: var(--ink); cursor: grab; font-weight: 750; }
+    .step-card:active { cursor: grabbing; }
+    .drop-zone { min-height: 52px; margin: 8px 0; padding: 8px; border-radius: 12px; border: 1px solid rgba(167,139,250,.45); background: rgba(167,139,250,.08); }
+    .drop-zone::before { content: attr(data-label); color: var(--muted); font-size: .85rem; display: block; margin-bottom: 4px; }
+    .drop-zone.over { outline: 3px solid rgba(56,189,248,.35); }
+    .builder-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .mini-feedback { min-height: 28px; font-weight: 800; margin-top: 8px; }
+
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Wave Speed Simulation V5</h1>
+    <p class="subtitle">Explore <strong>v = f × λ</strong>. Move the sliders, load real examples, or click and drag the purple wavelength handle on the wave to change λ directly.</p>
+    <div class="formula">v = f × λ</div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Interactive wave</h2>
+      <canvas id="wave" width="900" height="330" aria-label="Animated wave simulation with draggable wavelength handle"></canvas>
+      <p class="legend">Drag the purple λ handle left or right to stretch or compress the wave. Crest spacing changes, and the speed updates instantly.</p>
+      <p class="drag-note">Active task: can you drag the handle until the wave speed is close to <strong>340 m.s⁻¹</strong>?</p>
+      <div class="readout">
+        <div class="pill">Speed v<strong id="speedOut">20.0 m.s⁻¹</strong></div>
+        <div class="pill">Frequency f<strong id="freqOut">2.0 Hz</strong></div>
+        <div class="pill">Wavelength λ<strong id="waveOut">10.0 m</strong></div>
+      </div>
+      <label for="freq">Frequency, f: <span id="freqLabel">2.0</span> Hz</label>
+      <input id="freq" type="range" min="0.5" max="440" value="2" step="0.1" />
+      <label for="lambda">Wavelength, λ: <span id="lambdaLabel">10.0</span> m</label>
+      <input id="lambda" type="range" min="0.2" max="30" value="10" step="0.1" />
+      <button id="pause" class="secondary">Pause animation</button>
+    </section>
+
+    <aside class="card">
+      <h2>What it means</h2>
+      <p class="explain"><strong>v</strong> is wave speed, <strong>f</strong> is frequency, and <strong>λ</strong> is wavelength.</p>
+      <p><strong>speed = how many waves pass each second × length of each wave</strong></p>
+      <div class="examples">
+        <div class="example-card"><div><strong>Sound in air: concert A</strong><small>f = 440 Hz, λ ≈ 0.773 m, v ≈ 340 m.s⁻¹</small></div><button data-f="440" data-l="0.773">Load</button></div>
+        <div class="example-card"><div><strong>Sound in air: lower note</strong><small>f = 220 Hz, λ ≈ 1.545 m, v ≈ 340 m.s⁻¹</small></div><button data-f="220" data-l="1.545">Load</button></div>
+        <div class="example-card"><div><strong>Water ripple</strong><small>f = 2 Hz, λ = 1.5 m, v = 3 m.s⁻¹</small></div><button data-f="2" data-l="1.5">Load</button></div>
+        <div class="example-card"><div><strong>Long ocean swell</strong><small>f = 0.5 Hz, λ = 30 m, v = 15 m.s⁻¹</small></div><button data-f="0.5" data-l="30">Load</button></div>
+      </div>
+    </aside>
+
+    <section class="card practice" style="grid-column: 1 / -1;">
+      <h2>Practice problems: easy → difficult</h2>
+      <p class="explain">Choose a level. Every solution should be written vertically, not as one horizontal line.</p>
+      <div class="method-card">
+        <strong>Required calculation layout</strong>
+        <ol>
+          <li>Write the equation.</li>
+          <li>Substitute the values into the equation.</li>
+          <li>Rearrange if needed.</li>
+          <li>Write the final answer with the correct unit.</li>
+        </ol>
+      </div>
+      <div class="tabs">
+        <button class="level active" data-level="easy">Easy</button>
+        <button class="level secondary" data-level="medium">Rearrange</button>
+        <button class="level secondary" data-level="hard">Difficult</button>
+        <button id="newProblem" class="secondary">New problem</button>
+      </div>
+      <div class="problem-box">
+        <div class="problem-top"><span id="levelBadge" class="badge">Easy</span><span id="formulaHelp" class="explain">Use v = f × λ</span></div>
+        <p id="question" class="question"></p>
+        <div class="answer-row">
+          <input id="answer" type="number" step="any" placeholder="answer" />
+          <select id="unit"><option>m.s⁻¹</option><option>Hz</option><option>m</option></select>
+          <button id="check">Check answer</button>
+          <button id="showHint" class="secondary">Hint</button>
+        </div>
+        <div id="hint" class="hint"></div>
+        <div id="result" class="result"></div>
+        <div id="worked" class="solution-vertical" aria-live="polite"></div>
+      </div>
+
+      <div class="drag-builder" aria-label="Drag and drop equation builder">
+        <div class="card-bank" id="cardBank">
+          <h4>Click and drag the equation steps</h4>
+        </div>
+        <div class="drop-area">
+          <h4>Build the solution vertically</h4>
+          <div class="drop-zone" data-slot="equation" data-label="1. Equation"></div>
+          <div class="drop-zone" data-slot="substitute" data-label="2. Substitute values"></div>
+          <div class="drop-zone" data-slot="rearrange" data-label="3. Rearrange / calculate"></div>
+          <div class="drop-zone" data-slot="answer" data-label="4. Answer with unit"></div>
+          <div class="builder-actions">
+            <button id="checkOrder" class="secondary">Check dragged steps</button>
+            <button id="resetCards" class="secondary">Reset cards</button>
+          </div>
+          <div id="dragFeedback" class="mini-feedback"></div>
+        </div>
+      </div>
+
+      <div class="extra-problems">
+        <h2>Extra challenge problems with detailed solutions</h2>
+        <p class="explain">Use these at the end of the activity. Each solution models the required vertical layout: equation, substitution, rearrangement, answer with unit.</p>
+        <div class="extra-grid">
+          <div class="extra-card">
+            <h3>1. Easy: Find wave speed</h3>
+            <p class="question">A water wave has a frequency of 4 Hz and a wavelength of 2.5 m. Calculate the wave speed.</p>
+            <details open>
+              <summary>Detailed solution</summary>
+              <div class="solution-vertical">1. Equation
+v = f × λ
+
+2. Substitute values
+v = 4 × 2.5
+
+3. Rearrange / calculate
+v = 10
+
+4. Answer with unit
+v = 10 m.s⁻¹</div>
+            </details>
+          </div>
+
+          <div class="extra-card">
+            <h3>2. Easy: Sound wave speed</h3>
+            <p class="question">A sound wave has a frequency of 1000 Hz and a wavelength of 0.340 m. Calculate the speed of sound.</p>
+            <details>
+              <summary>Detailed solution</summary>
+              <div class="solution-vertical">1. Equation
+v = f × λ
+
+2. Substitute values
+v = 1000 × 0.340
+
+3. Rearrange / calculate
+v = 340
+
+4. Answer with unit
+v = 340 m.s⁻¹</div>
+            </details>
+          </div>
+
+          <div class="extra-card">
+            <h3>3. Rearranging: Find frequency</h3>
+            <p class="question">A wave travels at 18 m.s⁻¹ and has a wavelength of 3 m. Calculate the frequency.</p>
+            <details>
+              <summary>Detailed solution</summary>
+              <div class="solution-vertical">1. Equation
+v = f × λ
+
+2. Substitute values
+18 = f × 3
+
+3. Rearrange / calculate
+f = 18 ÷ 3
+f = 6
+
+4. Answer with unit
+f = 6 Hz</div>
+            </details>
+          </div>
+
+          <div class="extra-card">
+            <h3>4. Rearranging: Find wavelength</h3>
+            <p class="question">A sound wave travels at 340 m.s⁻¹ and has a frequency of 200 Hz. Calculate the wavelength.</p>
+            <details>
+              <summary>Detailed solution</summary>
+              <div class="solution-vertical">1. Equation
+v = f × λ
+
+2. Substitute values
+340 = 200 × λ
+
+3. Rearrange / calculate
+λ = 340 ÷ 200
+λ = 1.70
+
+4. Answer with unit
+λ = 1.70 m</div>
+            </details>
+          </div>
+
+          <div class="extra-card">
+            <h3>5. Difficult: Find frequency first</h3>
+            <p class="question">40 waves pass a point in 0.10 s. The wavelength is 0.85 m. Calculate the wave speed.</p>
+            <details>
+              <summary>Detailed solution</summary>
+              <div class="solution-vertical">1. Equation
+f = N ÷ t
+v = f × λ
+
+2. Substitute values
+f = 40 ÷ 0.10
+v = 400 × 0.85
+
+3. Rearrange / calculate
+f = 400 Hz
+v = 340
+
+4. Answer with unit
+v = 340 m.s⁻¹</div>
+            </details>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('wave');
+    const ctx = canvas.getContext('2d');
+    const freq = document.getElementById('freq');
+    const lambda = document.getElementById('lambda');
+    const speedOut = document.getElementById('speedOut');
+    const freqOut = document.getElementById('freqOut');
+    const waveOut = document.getElementById('waveOut');
+    const freqLabel = document.getElementById('freqLabel');
+    const lambdaLabel = document.getElementById('lambdaLabel');
+    const pauseBtn = document.getElementById('pause');
+    let t = 0, running = true, dragging = false;
+    const pixelsPerMetre = 18;
+    const lambdaStartX = 90;
+
+    function values() {
+      const f = Number(freq.value);
+      const l = Number(lambda.value);
+      return { f, l, v: f * l };
+    }
+    function setLambdaFromCanvas(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const x = (clientX - rect.left) * scaleX;
+      const metres = Math.max(Number(lambda.min), Math.min(Number(lambda.max), (x - lambdaStartX) / pixelsPerMetre));
+      lambda.value = metres.toFixed(1);
+      updateText();
+    }
+    function updateText() {
+      const { f, l, v } = values();
+      freqLabel.textContent = f.toFixed(f >= 20 ? 0 : 1);
+      lambdaLabel.textContent = l.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+      speedOut.textContent = v.toFixed(v >= 100 ? 0 : 1) + ' m.s⁻¹';
+      freqOut.textContent = f.toFixed(f >= 20 ? 0 : 1) + ' Hz';
+      waveOut.textContent = l.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + ' m';
+    }
+    function drawHandle(x, y, label) {
+      ctx.fillStyle = '#a78bfa';
+      ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 16px system-ui'; ctx.fillText(label, x - 8, y + 6);
+    }
+    function draw() {
+      const { f, l, v } = values();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const mid = canvas.height / 2;
+      const amp = 58;
+      const wavelengthPx = l * pixelsPerMetre;
+      const phase = t * Math.min(f, 12) * Math.PI * 2;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(canvas.width, mid); ctx.stroke();
+
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5; ctx.beginPath();
+      for (let x = 0; x <= canvas.width; x++) {
+        const y = mid + Math.sin((x / wavelengthPx) * Math.PI * 2 - phase) * amp;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const start = lambdaStartX;
+      const end = Math.min(start + wavelengthPx, canvas.width - 30);
+      ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(start, 270); ctx.lineTo(end, 270);
+      ctx.moveTo(start, 258); ctx.lineTo(start, 282);
+      ctx.moveTo(end, 258); ctx.lineTo(end, 282);
+      ctx.stroke();
+      drawHandle(end, 270, 'λ');
+      ctx.fillStyle = '#e5e7eb'; ctx.font = '22px system-ui';
+      ctx.fillText('drag λ = ' + l.toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + ' m', start + 12, 253);
+
+      ctx.fillStyle = '#34d399'; ctx.font = '24px system-ui';
+      ctx.fillText('Equation: v = f × λ', 28, 34);
+      ctx.fillText('Substitute: v = ' + f.toFixed(f >= 20 ? 0 : 1) + ' × ' + l.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''), 28, 64);
+      ctx.fillText('Answer: v = ' + v.toFixed(v >= 100 ? 0 : 1) + ' m.s⁻¹', 28, 94);
+      if (Math.abs(v - 340) < 2) {
+        ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 22px system-ui';
+        ctx.fillText('Great! That is about the speed of sound in air: 340 m.s⁻¹', 28, 126);
+      }
+      if (running) t += 0.016;
+      requestAnimationFrame(draw);
+    }
+
+    canvas.addEventListener('pointerdown', e => { dragging = true; canvas.setPointerCapture(e.pointerId); setLambdaFromCanvas(e.clientX); });
+    canvas.addEventListener('pointermove', e => { if (dragging) setLambdaFromCanvas(e.clientX); });
+    canvas.addEventListener('pointerup', () => dragging = false);
+    canvas.addEventListener('pointercancel', () => dragging = false);
+    freq.addEventListener('input', updateText);
+    lambda.addEventListener('input', updateText);
+    pauseBtn.addEventListener('click', () => { running = !running; pauseBtn.textContent = running ? 'Pause animation' : 'Resume animation'; });
+    document.querySelectorAll('[data-f]').forEach(btn => btn.addEventListener('click', () => { freq.value = btn.dataset.f; lambda.value = btn.dataset.l; updateText(); }));
+
+    const problemSets = {
+      easy: [
+        {q:'A water wave has f = 5 Hz and λ = 4 m. Find v.', ans:20, unit:'m.s⁻¹', hint:'Use v = f × λ. No rearranging is needed.', steps:{equation:'v = f × λ', substitute:'v = 5 × 4', rearrange:'v = 20', answer:'v = 20 m.s⁻¹'}},
+        {q:'A ripple has f = 3 Hz and λ = 1.70 m. Find v.', ans:6, unit:'m.s⁻¹', hint:'Write the equation first, then substitute 3 and 2.', steps:{equation:'v = f × λ', substitute:'v = 3 × 2', rearrange:'v = 6', answer:'v = 6 m.s⁻¹'}},
+        {q:'A wave has f = 8 Hz and λ = 0.5 m. Find v.', ans:4, unit:'m.s⁻¹', hint:'Multiply 8 by 0.5.', steps:{equation:'v = f × λ', substitute:'v = 8 × 0.5', rearrange:'v = 4', answer:'v = 4 m.s⁻¹'}},
+        {q:'A wave has f = 12 Hz and λ = 3 m. Find v.', ans:36, unit:'m.s⁻¹', hint:'Speed equals frequency times wavelength.', steps:{equation:'v = f × λ', substitute:'v = 12 × 3', rearrange:'v = 36', answer:'v = 36 m.s⁻¹'}}
+      ],
+      medium: [
+        {q:'Sound travels at 340 m.s⁻¹ and has frequency 440 Hz. Find λ.', ans:0.7727, unit:'m', hint:'Rearrange v = f × λ to λ = v ÷ f.', tol:0.01, steps:{equation:'v = f × λ', substitute:'340 = 440 × λ', rearrange:'λ = 340 ÷ 440 = 0.773', answer:'λ = 0.773 m'}},
+        {q:'A wave travels at 12 m.s⁻¹ with wavelength 3 m. Find f.', ans:4, unit:'Hz', hint:'Rearrange to f = v ÷ λ.', steps:{equation:'v = f × λ', substitute:'12 = f × 3', rearrange:'f = 12 ÷ 3 = 4', answer:'f = 4 Hz'}},
+        {q:'A wave speed is 30 m.s⁻¹ and frequency is 6 Hz. Find λ.', ans:5, unit:'m', hint:'Rearrange to λ = v ÷ f.', steps:{equation:'v = f × λ', substitute:'30 = 6 × λ', rearrange:'λ = 30 ÷ 6 = 5', answer:'λ = 5 m'}},
+        {q:'A sound wave travels at 340 m.s⁻¹ and has wavelength 1.70 m. Find f.', ans:200, unit:'Hz', hint:'Rearrange to f = v ÷ λ.', tol:0.5, steps:{equation:'v = f × λ', substitute:'340 = f × 1.70', rearrange:'f = 340 ÷ 1.70 = 200', answer:'f = 200 Hz'}}
+      ],
+      hard: [
+        {q:'A sound wave in air travels at 340 m.s⁻¹. Its wavelength is 0.85 m. Find its frequency.', ans:400, unit:'Hz', hint:'Use f = v ÷ λ, then divide 340 by 0.85.', tol:0.5, steps:{equation:'v = f × λ', substitute:'340 = f × 0.85', rearrange:'f = 340 ÷ 0.85 = 400', answer:'f = 400 Hz'}},
+        {q:'A radio wave travels at 300,000,000 m.s⁻¹ with frequency 100,000,000 Hz. Find λ.', ans:3, unit:'m', hint:'Large numbers are okay: λ = v ÷ f.', steps:{equation:'v = f × λ', substitute:'300,000,000 = 100,000,000 × λ', rearrange:'λ = 300,000,000 ÷ 100,000,000 = 3', answer:'λ = 3 m'}},
+        {q:'A wave covers 48 m in 6 s and has wavelength 2 m. Find its frequency.', ans:4, unit:'Hz', hint:'First find speed: v = distance ÷ time. Then f = v ÷ λ.', steps:{equation:'v = distance ÷ time, then v = f × λ', substitute:'v = 48 ÷ 6 = 8 m.s⁻¹; 8 = f × 2', rearrange:'f = 8 ÷ 2 = 4', answer:'f = 4 Hz'}},
+        {q:'40 waves pass a point in 0.10 s. The wavelength is 0.85 m. Find the wave speed.', ans:340, unit:'m.s⁻¹', hint:'First find frequency using f = N ÷ t. Then use v = f × λ.', tol:1, steps:{equation:'f = N ÷ t, then v = f × λ', substitute:'f = 40 ÷ 0.10; v = 400 × 0.85', rearrange:'f = 400 Hz; v = 340', answer:'v = 340 m.s⁻¹'}}
+      ]
+    };
+    let currentLevel = 'easy', currentProblem, draggedCard = null;
+    const qEl = document.getElementById('question'), badge = document.getElementById('levelBadge'), formulaHelp = document.getElementById('formulaHelp');
+    const ansEl = document.getElementById('answer'), unitEl = document.getElementById('unit'), hintEl = document.getElementById('hint'), resultEl = document.getElementById('result'), workedEl = document.getElementById('worked');
+    const cardBank = document.getElementById('cardBank'), dragFeedback = document.getElementById('dragFeedback');
+    const slots = ['equation','substitute','rearrange','answer'];
+
+    function formatVertical(steps) {
+      return '1. Equation\n' + steps.equation + '\n\n' +
+             '2. Substitute values\n' + steps.substitute + '\n\n' +
+             '3. Rearrange / calculate\n' + steps.rearrange + '\n\n' +
+             '4. Answer with unit\n' + steps.answer;
+    }
+    function shuffle(arr) {
+      return arr.map(v => [Math.random(), v]).sort((a,b) => a[0]-b[0]).map(x => x[1]);
+    }
+    function makeCard(slot, text) {
+      const card = document.createElement('div');
+      card.className = 'step-card';
+      card.draggable = true;
+      card.dataset.slot = slot;
+      card.textContent = text;
+      card.addEventListener('dragstart', e => {
+        draggedCard = card;
+        e.dataTransfer.setData('text/plain', slot);
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      card.addEventListener('dragend', () => draggedCard = null);
+      return card;
+    }
+    function buildCards() {
+      cardBank.querySelectorAll('.step-card').forEach(c => c.remove());
+      document.querySelectorAll('.drop-zone').forEach(z => { z.innerHTML = ''; z.classList.remove('over'); });
+      dragFeedback.textContent = '';
+      shuffle(slots).forEach(slot => cardBank.appendChild(makeCard(slot, currentProblem.steps[slot])));
+    }
+    document.querySelectorAll('.drop-zone').forEach(zone => {
+      zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+      zone.addEventListener('drop', e => {
+        e.preventDefault(); zone.classList.remove('over');
+        const slot = e.dataTransfer.getData('text/plain');
+        const card = draggedCard || document.querySelector(`.step-card[data-slot="${slot}"]`);
+        if (!card) return;
+        if (zone.querySelector('.step-card')) cardBank.appendChild(zone.querySelector('.step-card'));
+        zone.appendChild(card);
+      });
+    });
+    cardBank.addEventListener('dragover', e => e.preventDefault());
+    cardBank.addEventListener('drop', e => {
+      e.preventDefault();
+      const slot = e.dataTransfer.getData('text/plain');
+      const card = draggedCard || document.querySelector(`.step-card[data-slot="${slot}"]`);
+      if (card) cardBank.appendChild(card);
+    });
+
+    function chooseProblem() {
+      const arr = problemSets[currentLevel];
+      currentProblem = arr[Math.floor(Math.random() * arr.length)];
+      qEl.textContent = currentProblem.q;
+      badge.textContent = currentLevel === 'easy' ? 'Easy' : currentLevel === 'medium' ? 'Rearrange' : 'Difficult';
+      formulaHelp.textContent = currentLevel === 'easy' ? 'Use v = f × λ' : currentLevel === 'medium' ? 'Start with v = f × λ, then rearrange' : 'May need more than one equation';
+      unitEl.value = currentProblem.unit;
+      ansEl.value = ''; hintEl.style.display = 'none'; hintEl.textContent = currentProblem.hint; resultEl.textContent = '';
+      workedEl.textContent = 'Show or check the answer to see the vertical working.';
+      buildCards();
+    }
+    document.querySelectorAll('.level').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.level').forEach(b => { b.classList.remove('active'); b.classList.add('secondary'); });
+      btn.classList.add('active'); btn.classList.remove('secondary'); currentLevel = btn.dataset.level; chooseProblem();
+    }));
+    document.getElementById('newProblem').addEventListener('click', chooseProblem);
+    document.getElementById('showHint').addEventListener('click', () => { hintEl.style.display = 'block'; workedEl.textContent = formatVertical(currentProblem.steps); });
+    document.getElementById('checkOrder').addEventListener('click', () => {
+      const wrong = slots.filter(slot => {
+        const zone = document.querySelector(`.drop-zone[data-slot="${slot}"]`);
+        const card = zone.querySelector('.step-card');
+        return !card || card.dataset.slot !== slot;
+      });
+      if (wrong.length === 0) {
+        dragFeedback.textContent = 'Correct order — equation, substitution, rearrangement, answer with unit.';
+        dragFeedback.style.color = '#34d399';
+        workedEl.textContent = formatVertical(currentProblem.steps);
+      } else {
+        dragFeedback.textContent = 'Not quite. Check that each card matches its labelled step.';
+        dragFeedback.style.color = '#fbbf24';
+      }
+    });
+    document.getElementById('resetCards').addEventListener('click', buildCards);
+    document.getElementById('check').addEventListener('click', () => {
+      const answer = Number(ansEl.value); const tol = currentProblem.tol || 0.05;
+      workedEl.textContent = formatVertical(currentProblem.steps);
+      if (unitEl.value !== currentProblem.unit) {
+        resultEl.textContent = 'Check your unit. The final answer should include ' + currentProblem.unit + '.'; resultEl.style.color = '#fbbf24'; return;
+      }
+      if (Math.abs(answer - currentProblem.ans) <= tol) {
+        resultEl.textContent = 'Correct. Your written solution should show all four vertical steps.'; resultEl.style.color = '#34d399';
+      } else {
+        resultEl.textContent = 'Not quite. Compare your work with the vertical method below.'; resultEl.style.color = '#fbbf24';
+      }
+    });
+
+    updateText(); chooseProblem(); draw();
+  </script>
+</body>
+</html>
